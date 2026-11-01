@@ -57,6 +57,13 @@ class ClassificationResult extends Equatable {
 
   bool get isAmbiguous => margin < 0.15;
 
+  /// Top three candidates for the ledger record (`ai_top3`), in the shape the
+  /// dashboard reads: `[{'code': '1-PET', 'p': 0.97}, ...]`.
+  List<Map<String, dynamic>> get top3Json => [
+    for (final p in predictions.take(3))
+      {'code': p.polymer.code, 'p': p.confidence},
+  ];
+
   /// Model probability for [code]; 0 if the model never considered it.
   double confidenceFor(String code) => probabilities[code] ??
       predictions

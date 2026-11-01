@@ -262,7 +262,7 @@ a { color: var(--accent); }
 .probs { display: grid; gap: 6px; margin: 0; }
 .prob { display: grid; grid-template-columns: 70px 1fr 52px; align-items: center; gap: 10px; font-size: 13.5px; }
 .prob-track { height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
-.prob-fill { height: 100%; border-radius: 4px; background: var(--muted); }
+.prob-fill { display: block; height: 100%; border-radius: 4px; background: var(--muted); }
 .prob.picked .prob-fill { background: var(--accent); }
 .prob .mono { text-align: right; font-size: 12.5px; }
 

@@ -118,8 +118,11 @@ class _ScanViewState extends State<_ScanView> with WidgetsBindingObserver {
           await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) =>
-                  ResultScreen(result: state.result!, proof: state.proof),
+              builder: (_) => ResultScreen(
+                result: state.result!,
+                proof: state.proof,
+                thumbB64: state.thumbB64,
+              ),
             ),
           );
           if (context.mounted) context.read<ScanCubit>().reset();

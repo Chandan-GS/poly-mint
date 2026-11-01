@@ -114,8 +114,12 @@ class MintingCubit extends Cubit<MintingState> {
     required PreferencesService prefs,
     double weightKg = 0,
     PoppProof? proof,
+    String? thumbB64,
+    String? appVersion,
   }) : _result = result,
        _proof = proof,
+       _thumbB64 = thumbB64,
+       _appVersion = appVersion,
        _repo = repo,
        _location = location,
        _prefs = prefs,
@@ -139,6 +143,8 @@ class MintingCubit extends Cubit<MintingState> {
 
   final ClassificationResult _result;
   final PoppProof? _proof;
+  final String? _thumbB64;
+  final String? _appVersion;
   final TransactionRepository _repo;
   final LocationService _location;
   final PreferencesService _prefs;
@@ -233,6 +239,10 @@ class MintingCubit extends Cubit<MintingState> {
       popp: state.isManualWeight ? null : _proof?.toJson(),
       weightSource: state.weightSource.wire,
       weightEstimate: state.isManualWeight ? state.estimate.toJson() : null,
+      aiTop3: _result.top3Json,
+      inferenceMs: _result.inferenceTime.inMilliseconds,
+      appVersion: _appVersion,
+      thumbB64: _thumbB64,
     );
 
     try {

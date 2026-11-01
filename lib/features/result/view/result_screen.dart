@@ -11,6 +11,7 @@ import '../../../data/models/classification_result.dart';
 import '../../../data/models/polymer_info.dart';
 import '../../../data/models/popp_proof.dart';
 import '../../../data/models/waste_transaction.dart';
+import '../../../data/services/app_info.dart';
 import '../../../data/services/location_service.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../../data/services/transaction_repository.dart';
@@ -21,7 +22,15 @@ class ResultScreen extends StatelessWidget {
 
   /// Null when there is no scale and the operator types the weight.
   final PoppProof? proof;
-  const ResultScreen({super.key, required this.result, required this.proof});
+
+  /// Small photo of the batch, stored on the record for the dashboard.
+  final String? thumbB64;
+  const ResultScreen({
+    super.key,
+    required this.result,
+    required this.proof,
+    this.thumbB64,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +42,8 @@ class ResultScreen extends StatelessWidget {
         prefs: sl<PreferencesService>(),
         weightKg: proof?.weightKg ?? 0,
         proof: proof,
+        thumbB64: thumbB64,
+        appVersion: sl<AppInfo>().version,
       ),
       child: _ResultView(result: result, proof: proof),
     );

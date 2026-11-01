@@ -60,6 +60,19 @@ class WasteTransaction extends Equatable {
   /// (`WeightEstimate.toJson`), kept so an auditor can compare the two.
   final Map<String, dynamic>? weightEstimate;
 
+  /// The model's top three resins with their calibrated probabilities,
+  /// as `[{'code': '1-PET', 'p': 0.97}, ...]`, shown on the dashboard.
+  final List<Map<String, dynamic>>? aiTop3;
+
+  /// How long on-device classification took.
+  final int? inferenceMs;
+
+  /// App version that wrote the record, e.g. `1.1.0+2`.
+  final String? appVersion;
+
+  /// Small base64 JPEG of the batch photo (`BatchThumbnail`).
+  final String? thumbB64;
+
   /// True while this record still lives only in the local offline queue.
   final bool isLocalOnly;
 
@@ -83,6 +96,10 @@ class WasteTransaction extends Equatable {
     this.popp,
     this.weightSource,
     this.weightEstimate,
+    this.aiTop3,
+    this.inferenceMs,
+    this.appVersion,
+    this.thumbB64,
     this.isLocalOnly = false,
   });
 
@@ -107,6 +124,10 @@ class WasteTransaction extends Equatable {
       popp: popp,
       weightSource: weightSource,
       weightEstimate: weightEstimate,
+      aiTop3: aiTop3,
+      inferenceMs: inferenceMs,
+      appVersion: appVersion,
+      thumbB64: thumbB64,
       isLocalOnly: isLocalOnly ?? this.isLocalOnly,
     );
   }
@@ -129,6 +150,10 @@ class WasteTransaction extends Equatable {
     'popp': popp,
     'weight_source': weightSource,
     'weight_estimate': weightEstimate,
+    'ai_top3': aiTop3,
+    'inference_ms': inferenceMs,
+    'app_version': appVersion,
+    'thumb_b64': thumbB64,
     'client_id': id,
     'timestamp': FieldValue.serverTimestamp(),
   };
@@ -154,6 +179,10 @@ class WasteTransaction extends Equatable {
     'popp': popp,
     'weight_source': weightSource,
     'weight_estimate': weightEstimate,
+    'ai_top3': aiTop3,
+    'inference_ms': inferenceMs,
+    'app_version': appVersion,
+    'thumb_b64': thumbB64,
   };
 
   factory WasteTransaction.fromJson(Map<String, dynamic> json) {
@@ -180,6 +209,10 @@ class WasteTransaction extends Equatable {
       weightSource: json['weight_source'] as String?,
       weightEstimate: (json['weight_estimate'] as Map?)
           ?.cast<String, dynamic>(),
+      aiTop3: _top3From(json['ai_top3']),
+      inferenceMs: (json['inference_ms'] as num?)?.toInt(),
+      appVersion: json['app_version'] as String?,
+      thumbB64: json['thumb_b64'] as String?,
       isLocalOnly: true,
     );
   }
@@ -211,8 +244,16 @@ class WasteTransaction extends Equatable {
       weightSource: data['weight_source'] as String?,
       weightEstimate: (data['weight_estimate'] as Map?)
           ?.cast<String, dynamic>(),
+      aiTop3: _top3From(data['ai_top3']),
+      inferenceMs: (data['inference_ms'] as num?)?.toInt(),
+      appVersion: data['app_version'] as String?,
+      thumbB64: data['thumb_b64'] as String?,
     );
   }
+
+  static List<Map<String, dynamic>>? _top3From(dynamic raw) => raw is List
+      ? raw.whereType<Map>().map((m) => m.cast<String, dynamic>()).toList()
+      : null;
 
   static TransactionStatus _statusFrom(dynamic raw) {
     final value = (raw as String?)?.toLowerCase();

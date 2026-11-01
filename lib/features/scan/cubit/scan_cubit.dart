@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/classification_result.dart';
 import '../../../data/models/popp_proof.dart';
+import '../../../data/services/batch_thumbnail.dart';
 import '../../../data/services/ml_service.dart';
 import '../../../data/services/popp_engine.dart';
 import '../../../data/services/simulated_weight_sensor.dart';
@@ -24,6 +25,9 @@ class ScanState extends Equatable {
   final bool manualWeight;
   final ClassificationResult? result;
   final PoppProof? proof;
+
+  /// Small base64 JPEG of the captured batch, saved on the record.
+  final String? thumbB64;
   final String? rejectReason;
   final String? error;
 
@@ -35,6 +39,7 @@ class ScanState extends Equatable {
     this.manualWeight = false,
     this.result,
     this.proof,
+    this.thumbB64,
     this.rejectReason,
     this.error,
   });
@@ -49,6 +54,7 @@ class ScanState extends Equatable {
     bool? simulated,
     ClassificationResult? result,
     PoppProof? proof,
+    String? thumbB64,
     String? rejectReason,
     String? error,
   }) {
@@ -60,6 +66,7 @@ class ScanState extends Equatable {
       manualWeight: manualWeight,
       result: result ?? this.result,
       proof: proof ?? this.proof,
+      thumbB64: thumbB64 ?? this.thumbB64,
       rejectReason: rejectReason,
       error: error,
     );
@@ -164,8 +171,17 @@ class ScanCubit extends Cubit<ScanState> {
     emit(state.copyWith(phase: ScanPhase.classifying));
     try {
       final result = await _ml.classify(frames);
+      // The photo on the record is a nice-to-have: never fail the scan for it.
+      final thumb = await BatchThumbnail.fromFrame(
+        frames.first,
+      ).catchError((_) => null);
       emit(
-        state.copyWith(phase: ScanPhase.success, result: result, proof: proof),
+        state.copyWith(
+          phase: ScanPhase.success,
+          result: result,
+          proof: proof,
+          thumbB64: thumb,
+        ),
       );
     } catch (_) {
       emit(

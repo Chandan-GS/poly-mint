@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../data/services/app_info.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/ble_weight_sensor.dart';
 import '../../data/services/connectivity_service.dart';
@@ -20,6 +21,7 @@ Future<void> configureDependencies() async {
   // Services with async init.
   final prefs = await PreferencesService.create();
   sl.registerSingleton<PreferencesService>(prefs);
+  sl.registerSingleton<AppInfo>(await AppInfo.load());
 
   sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
   sl.registerLazySingleton<ConnectivityService>(() => ConnectivityService());
