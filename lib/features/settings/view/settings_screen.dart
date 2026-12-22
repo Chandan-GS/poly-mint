@@ -6,7 +6,9 @@ import '../../../core/di/injector.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_type.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../data/services/app_info.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/confidence_calibration.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../../data/services/transaction_repository.dart';
 import '../../auth/view/sign_in_screen.dart';
@@ -18,158 +20,253 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sage = AppColors.sageOf(context);
+    final faint = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.faintDark
+        : AppColors.faint;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Config')),
+      appBar: AppBar(title: const Text('Profile')),
       body: SafeArea(
         child: BlocBuilder<SettingsCubit, SettingsState>(
           builder: (context, state) {
-            final scheme = Theme.of(context).colorScheme;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
               children: [
-                const SectionLabel('Account'),
-                const _AccountSection(),
+                StaggerReveal(
+                  delayMs: 0,
+                  child: _ProfileHeader(name: state.displayName),
+                ),
                 const SizedBox(height: 22),
-                const SectionLabel('You'),
-                Panel(
-                  padding: EdgeInsets.zero,
-                  child: KeyValueRow(
-                    label: 'Display name',
-                    value: Text(
-                      state.displayName,
-                      style: AppType.monoBody.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+
+                const StaggerReveal(
+                  delayMs: 50,
+                  child: SectionLabel('Weight source'),
+                ),
+                StaggerReveal(
+                  delayMs: 80,
+                  child: Panel(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _sensorHint(state.sensorMode),
+                          style: AppType.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedToggle<String>(
+                          options: const [
+                            ('manual', 'Manual'),
+                            ('simulated', 'Simulated'),
+                            ('ble', 'Sensor'),
+                          ],
+                          selected: state.sensorMode,
+                          onChanged: (v) =>
+                              context.read<SettingsCubit>().setSensorMode(v),
+                        ),
+                      ],
                     ),
-                    onTap: () => _editName(context, state.displayName),
                   ),
                 ),
                 const SizedBox(height: 22),
 
-                // --- Sensor (the with/without-hardware switch) ---
-                const SectionLabel('Sensor'),
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Weight source', style: AppType.body),
-                      const SizedBox(height: 10),
-                      SegmentedToggle<String>(
-                        options: const [
-                          ('manual', 'Manual'),
-                          ('simulated', 'Simulated'),
-                          ('ble', 'Sensor'),
-                        ],
-                        selected: state.sensorMode,
-                        onChanged: (m) =>
-                            context.read<SettingsCubit>().setSensorMode(m),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        switch (state.sensorMode) {
-                          'ble' =>
-                            'Connects to a PolyMint weight sensor over '
-                                'Bluetooth when you scan.',
-                          'simulated' =>
-                            'Demo mode: a simulated scale supplies '
-                                'the weight so you can try the scale check.',
-                          _ =>
-                            'Type the batch weight after each photo. The app '
-                                'suggests one from the material and item count.',
-                        },
-                        style: AppType.caption.copyWith(
-                          color: scheme.onSurfaceVariant,
+                const StaggerReveal(
+                  delayMs: 120,
+                  child: SectionLabel('Detection'),
+                ),
+                StaggerReveal(
+                  delayMs: 150,
+                  child: Panel(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        _SwitchRow(
+                          label: 'High-accuracy mode',
+                          subtitle: 'Average multiple frames per scan',
+                          value: state.highAccuracyMode,
+                          onChanged: (v) => context
+                              .read<SettingsCubit>()
+                              .setHighAccuracyMode(v),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 22),
-
-                const SectionLabel('Detection'),
-                Panel(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      _SwitchRow(
-                        label: 'Steadier reading',
-                        sub: 'Uses a few frames and averages them.',
-                        value: state.highAccuracyMode,
-                        onChanged: (v) => context
-                            .read<SettingsCubit>()
-                            .setHighAccuracyMode(v),
-                      ),
-                      const RowDivider(),
-                      KeyValueRow(
-                        label: 'Only auto-verify above',
-                        value: Text(
-                          '85%',
-                          style: AppType.monoBody.copyWith(
-                            color: scheme.onSurfaceVariant,
+                        const RowDivider(),
+                        KeyValueRow(
+                          label: 'Auto-verify gate',
+                          value: Text(
+                            '85%',
+                            style: AppType.monoBody.copyWith(
+                              fontSize: 14,
+                              color: sage,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        const RowDivider(),
+                        _CalibrationRow(
+                          temperature: state.calibrationTemp,
+                          onChanged: (v) => context
+                              .read<SettingsCubit>()
+                              .setCalibrationTemp(v),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 22),
 
-                const SectionLabel('Appearance'),
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Theme', style: AppType.body),
-                      const SizedBox(height: 10),
-                      SegmentedToggle<ThemeMode>(
-                        options: const [
-                          (ThemeMode.light, 'Light'),
-                          (ThemeMode.system, 'Auto'),
-                          (ThemeMode.dark, 'Dark'),
-                        ],
-                        selected: state.themeMode,
-                        onChanged: (m) =>
-                            context.read<SettingsCubit>().setThemeMode(m),
-                      ),
-                    ],
+                const StaggerReveal(
+                  delayMs: 190,
+                  child: SectionLabel('Appearance'),
+                ),
+                StaggerReveal(
+                  delayMs: 220,
+                  child: Panel(
+                    padding: const EdgeInsets.all(14),
+                    child: SegmentedToggle<ThemeMode>(
+                      options: const [
+                        (ThemeMode.dark, 'Dark'),
+                        (ThemeMode.system, 'Auto'),
+                        (ThemeMode.light, 'Light'),
+                      ],
+                      selected: state.themeMode,
+                      onChanged: (m) =>
+                          context.read<SettingsCubit>().setThemeMode(m),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 22),
 
-                const SectionLabel('More'),
-                Panel(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      KeyValueRow(
-                        label: 'Resin guide',
-                        value: const SizedBox.shrink(),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ResinGuideScreen(),
+                const StaggerReveal(
+                  delayMs: 250,
+                  child: SectionLabel('Sync & Account'),
+                ),
+                StaggerReveal(
+                  delayMs: 280,
+                  child: Panel(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        KeyValueRow(
+                          label: 'Resin guide',
+                          value: const SizedBox.shrink(),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ResinGuideScreen(),
+                            ),
                           ),
                         ),
-                      ),
-                      const RowDivider(),
-                      const _SyncRow(),
-                      const RowDivider(),
-                      KeyValueRow(
-                        label: 'Version',
-                        value: Text(
-                          '1.0.0',
-                          style: AppType.monoBody.copyWith(
-                            color: scheme.onSurfaceVariant,
+                        const RowDivider(),
+                        const _SyncRow(),
+                        const RowDivider(),
+                        const _AccountRow(),
+                        const RowDivider(),
+                        KeyValueRow(
+                          label: 'PolyMint',
+                          value: Text(
+                            'v${sl<AppInfo>().version}',
+                            style: AppType.monoSmall.copyWith(
+                              fontSize: 13,
+                              color: faint,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
             );
           },
         ),
+      ),
+    );
+  }
+
+  static String _sensorHint(String mode) => switch (mode) {
+    'simulated' => 'Simulates a steady reading for hardware-free testing.',
+    'ble' => 'Connects to a Bluetooth load-cell scale over BLE.',
+    _ => 'Enter the batch weight manually after each photo.',
+  };
+}
+
+class _ProfileHeader extends StatelessWidget {
+  final String name;
+  const _ProfileHeader({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sage = AppColors.sageOf(context);
+    final faint = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.faintDark
+        : AppColors.faint;
+    final user = sl<AuthService>().currentUser;
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
+
+    return Panel(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.recessOf(context),
+              shape: BoxShape.circle,
+              border: Border.all(color: scheme.outline),
+            ),
+            child: Text(
+              initial,
+              style: TextStyle(
+                fontFamily: AppType.sans,
+                fontSize: 20,
+                fontWeight: FontWeight.w500,
+                color: scheme.onSurface,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontFamily: AppType.sans,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  user?.email ?? 'Local contributor',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.monoSmall.copyWith(
+                    fontSize: 12.5,
+                    color: faint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => _editName(context, name),
+            child: Text(
+              'EDIT',
+              style: AppType.monoSmall.copyWith(
+                fontSize: 12,
+                letterSpacing: 1.1,
+                color: sage,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -203,103 +300,63 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// Shows the signed-in Google account (with sign-out) or a sign-in prompt.
-/// Rebuilds on auth changes so it reflects sign-in done elsewhere.
-class _AccountSection extends StatelessWidget {
-  const _AccountSection();
+class _AccountRow extends StatelessWidget {
+  const _AccountRow();
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final sage = AppColors.sageOf(context);
     return StreamBuilder<User?>(
       stream: sl<AuthService>().authStateChanges(),
       builder: (context, snap) {
         final user = snap.data ?? sl<AuthService>().currentUser;
         if (user == null) {
-          return Panel(
-            padding: EdgeInsets.zero,
-            child: KeyValueRow(
-              label: 'Sign in with Google',
-              value: const SizedBox.shrink(),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const SignInScreen(allowSkip: false),
-                ),
+          return KeyValueRow(
+            label: 'Sign in with Google',
+            value: Text(
+              'CONNECT',
+              style: AppType.monoSmall.copyWith(
+                fontSize: 11.5,
+                letterSpacing: 1.0,
+                color: sage,
+              ),
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SignInScreen(allowSkip: false),
               ),
             ),
           );
         }
-        return Panel(
-          child: Row(
-            children: [
-              _Avatar(name: user.displayName ?? user.email ?? '?'),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.displayName ?? 'Signed in',
-                      style: AppType.bodyStrong.copyWith(
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    if (user.email != null)
-                      Text(
-                        user.email!,
-                        style: AppType.monoSmall.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await sl<AuthService>().signOut();
-                  await sl<PreferencesService>().clearIdentity();
-                },
-                child: const Text('Sign out'),
-              ),
-            ],
+        return KeyValueRow(
+          label: 'Sign out',
+          value: Text(
+            'DISCONNECT',
+            style: AppType.monoSmall.copyWith(
+              fontSize: 11.5,
+              letterSpacing: 1.0,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
+          onTap: () async {
+            await sl<AuthService>().signOut();
+            await sl<PreferencesService>().clearIdentity();
+          },
         );
       },
     );
   }
 }
 
-class _Avatar extends StatelessWidget {
-  final String name;
-  const _Avatar({required this.name});
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 40,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: scheme.onSurface,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        name.isNotEmpty ? name[0].toUpperCase() : '?',
-        style: AppType.bodyStrong.copyWith(color: scheme.surface),
-      ),
-    );
-  }
-}
-
 class _SwitchRow extends StatelessWidget {
   final String label;
-  final String sub;
+  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
   const _SwitchRow({
     required this.label,
-    required this.sub,
+    required this.subtitle,
     required this.value,
     required this.onChanged,
   });
@@ -307,28 +364,153 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppType.body),
-                const SizedBox(height: 2),
-                Text(
-                  sub,
-                  style: AppType.caption.copyWith(
-                    color: scheme.onSurfaceVariant,
+    final sage = AppColors.sageOf(context);
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppType.body.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppType.caption.copyWith(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 40,
+              height: 22,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: AppColors.recessOf(context),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(
+                  color: value ? scheme.onSurface : scheme.outline,
+                ),
+              ),
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: value ? sage : scheme.onSurfaceVariant,
+                    shape: BoxShape.circle,
                   ),
                 ),
-              ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CalibrationRow extends StatelessWidget {
+  final double temperature;
+  final ValueChanged<double> onChanged;
+  const _CalibrationRow({
+    required this.temperature,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sage = AppColors.sageOf(context);
+    final modeLabel = temperature <= 1.15
+        ? 'Raw'
+        : temperature >= 3.5
+        ? 'Strict'
+        : 'Balanced';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Confidence calibration',
+                      style: AppType.body.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '1.0 = raw model score · '
+                      '${ConfidenceCalibration.polymer7V2Temperature.toStringAsFixed(2)} = strict',
+                      style: AppType.caption.copyWith(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                'T=${temperature.toStringAsFixed(2)} · $modeLabel',
+                style: AppType.monoSmall.copyWith(
+                  fontSize: 12,
+                  color: sage,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: sage,
+              inactiveTrackColor: AppColors.trackOf(context),
+              thumbColor: sage,
+              trackHeight: 3,
+            ),
+            child: Slider(
+              min: 1.0,
+              max: 5.0,
+              divisions: 40,
+              value: temperature.clamp(1.0, 5.0),
+              onChanged: onChanged,
             ),
           ),
-          Switch(
-            value: value,
-            activeTrackColor: AppColors.accent,
+          SegmentedToggle<double>(
+            options: const [
+              (1.0, 'Raw'),
+              (2.0, 'Balanced'),
+              (ConfidenceCalibration.polymer7V2Temperature, 'Strict'),
+            ],
+            selected: temperature <= 1.15
+                ? 1.0
+                : temperature >= 3.5
+                ? ConfidenceCalibration.polymer7V2Temperature
+                : 2.0,
             onChanged: onChanged,
           ),
         ],
@@ -348,22 +530,34 @@ class _SyncRowState extends State<_SyncRow> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final pending = sl<TransactionRepository>().pendingCount;
+    final sage = AppColors.sageOf(context);
     return KeyValueRow(
       label: 'Offline queue',
       value: _syncing
           ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              width: 15,
+              height: 15,
+              child: CircularProgressIndicator(strokeWidth: 1.8),
             )
           : pending > 0
-          ? TextButton(onPressed: _sync, child: Text('Sync $pending'))
+          ? Text(
+              'SYNC $pending',
+              style: AppType.monoSmall.copyWith(
+                fontSize: 11.5,
+                letterSpacing: 1.0,
+                color: AppColors.review,
+              ),
+            )
           : Text(
-              'Synced',
-              style: AppType.monoBody.copyWith(color: scheme.onSurfaceVariant),
+              'SYNCED',
+              style: AppType.monoSmall.copyWith(
+                fontSize: 11.5,
+                letterSpacing: 1.0,
+                color: sage,
+              ),
             ),
+      onTap: pending > 0 && !_syncing ? _sync : null,
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_type.dart';
 import '../../dashboard/view/dashboard_screen.dart';
 import '../../history/view/history_screen.dart';
@@ -7,8 +8,8 @@ import '../../leaderboard/view/leaderboard_screen.dart';
 import '../../scan/view/scan_screen.dart';
 import '../../settings/view/settings_screen.dart';
 
-/// Bottom-navigation host. Flat instrument nav bar (hairline top, mono labels)
-/// with a single emphasised SCAN action in the centre.
+/// Anchored matte bottom nav bar with 1px top hairline and a restrained
+/// circular sage Scan button with tactile press animation.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -22,42 +23,69 @@ class _HomeShellState extends State<HomeShell> {
   void _openScan() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const ScanScreen()),
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => const ScanScreen(),
+        transitionsBuilder: (_, anim, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+          child: child,
+        ),
+        transitionDuration: const Duration(milliseconds: 220),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final tabs = [
       DashboardScreen(onScanRequested: _openScan),
       HistoryScreen(onScanRequested: _openScan),
       const LeaderboardScreen(),
       const SettingsScreen(),
     ];
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: IndexedStack(index: _index, children: tabs),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surface,
+          color: AppColors.navOf(context),
           border: Border(top: BorderSide(color: scheme.outlineVariant)),
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 58,
+            height: 68,
             child: Row(
               children: [
-                _NavItem(Icons.grid_view_outlined, Icons.grid_view, 'HOME',
-                    _index == 0, () => setState(() => _index = 0)),
-                _NavItem(Icons.receipt_long_outlined, Icons.receipt_long,
-                    'LOG', _index == 1, () => setState(() => _index = 1)),
-                _ScanAction(onTap: _openScan),
-                _NavItem(Icons.bar_chart_outlined, Icons.bar_chart, 'RANKS',
-                    _index == 2, () => setState(() => _index = 2)),
-                _NavItem(Icons.tune_outlined, Icons.tune, 'CONFIG',
-                    _index == 3, () => setState(() => _index = 3)),
+                _NavItem(
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Home',
+                  selected: _index == 0,
+                  onTap: () => setState(() => _index = 0),
+                ),
+                _NavItem(
+                  icon: Icons.notes_rounded,
+                  activeIcon: Icons.notes_rounded,
+                  label: 'Log',
+                  selected: _index == 1,
+                  onTap: () => setState(() => _index = 1),
+                ),
+                _ScanCenterButton(onTap: _openScan),
+                _NavItem(
+                  icon: Icons.bar_chart_rounded,
+                  activeIcon: Icons.bar_chart_rounded,
+                  label: 'Ranks',
+                  selected: _index == 2,
+                  onTap: () => setState(() => _index = 2),
+                ),
+                _NavItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Profile',
+                  selected: _index == 3,
+                  onTap: () => setState(() => _index = 3),
+                ),
               ],
             ),
           ),
@@ -73,24 +101,51 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _NavItem(
-      this.icon, this.activeIcon, this.label, this.selected, this.onTap);
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+    final sage = AppColors.sageOf(context);
+    final faint = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.faintDark
+        : AppColors.faint;
+    final iconColor = selected ? sage : faint;
+    final textColor = selected ? scheme.onSurface : faint;
+
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? activeIcon : icon, color: color, size: 21),
-            const SizedBox(height: 3),
-            Text(label,
-                style: AppType.monoSmall.copyWith(
-                    color: color, fontSize: 9.5, letterSpacing: 0.5)),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              child: Icon(
+                selected ? activeIcon : icon,
+                key: ValueKey(selected),
+                color: iconColor,
+                size: 24,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppType.sans,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: textColor,
+              ),
+            ),
           ],
         ),
       ),
@@ -98,35 +153,50 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Centre SCAN action — a flat accent block, not a floating circle.
-class _ScanAction extends StatelessWidget {
+class _ScanCenterButton extends StatefulWidget {
   final VoidCallback onTap;
-  const _ScanAction({required this.onTap});
+  const _ScanCenterButton({required this.onTap});
+
+  @override
+  State<_ScanCenterButton> createState() => _ScanCenterButtonState();
+}
+
+class _ScanCenterButtonState extends State<_ScanCenterButton> {
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-        child: Material(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(4),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(4),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.center_focus_strong,
-                    color: scheme.onPrimary, size: 20),
-                const SizedBox(height: 2),
-                Text('SCAN',
-                    style: AppType.monoSmall.copyWith(
-                        color: scheme.onPrimary,
-                        fontSize: 9.5,
-                        letterSpacing: 0.5)),
-              ],
+    return SizedBox(
+      width: 64,
+      child: Center(
+        child: GestureDetector(
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) {
+            setState(() => _pressed = false);
+            widget.onTap();
+          },
+          onTapCancel: () => setState(() => _pressed = false),
+          child: AnimatedScale(
+            scale: _pressed ? 0.90 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: scheme.outline,
+                  width: 1,
+                ),
+              ),
+              child: Icon(
+                Icons.center_focus_strong_rounded,
+                color: scheme.onSurface,
+                size: 25,
+              ),
             ),
           ),
         ),

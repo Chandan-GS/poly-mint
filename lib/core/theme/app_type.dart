@@ -42,19 +42,19 @@ abstract class AppType {
       };
 
   // --- Prose (Plex Sans) ---
-  static TextStyle get screenTitle => _sans(21, 600, height: 1.1);
-  static TextStyle get heading => _sans(17, 600, height: 1.2);
-  static TextStyle get body => _sans(14.5, 400, height: 1.45);
-  static TextStyle get bodyStrong => _sans(14.5, 600, height: 1.4);
-  static TextStyle get caption => _sans(12.5, 400, height: 1.35);
+  static TextStyle get screenTitle => _sans(24, 600, height: 1.12);
+  static TextStyle get heading => _sans(19, 600, height: 1.2);
+  static TextStyle get body => _sans(16, 400, height: 1.45);
+  static TextStyle get bodyStrong => _sans(16, 600, height: 1.4);
+  static TextStyle get caption => _sans(14, 400, height: 1.35);
 
   /// Small ALL-CAPS section label (caller upper-cases the text).
-  static TextStyle get label => _sans(11, 600, spacing: 1.3);
+  static TextStyle get label => _sans(12, 600, spacing: 1.2);
 
   // --- Numbers (Plex Mono) ---
-  static TextStyle get metricXL => _mono(40, 500, height: 1.0, spacing: -0.8);
-  static TextStyle get metricL => _mono(27, 500, height: 1.05, spacing: -0.4);
-  static TextStyle get metricM => _mono(19, 500, height: 1.1);
-  static TextStyle get monoBody => _mono(13.5, 400, height: 1.3);
-  static TextStyle get monoSmall => _mono(11.5, 400, spacing: 0.2);
+  static TextStyle get metricXL => _mono(44, 500, height: 1.0, spacing: -0.8);
+  static TextStyle get metricL => _mono(30, 500, height: 1.05, spacing: -0.4);
+  static TextStyle get metricM => _mono(22, 500, height: 1.1);
+  static TextStyle get monoBody => _mono(15, 400, height: 1.3);
+  static TextStyle get monoSmall => _mono(12.5, 400, spacing: 0.2);
 }

@@ -8,6 +8,7 @@ class SettingsState extends Equatable {
   final ThemeMode themeMode;
   final String displayName;
   final bool highAccuracyMode;
+  final double calibrationTemp;
 
   /// 'simulated' | 'ble' — chooses the weight-sensor implementation.
   final String sensorMode;
@@ -16,6 +17,7 @@ class SettingsState extends Equatable {
     required this.themeMode,
     required this.displayName,
     required this.highAccuracyMode,
+    required this.calibrationTemp,
     required this.sensorMode,
   });
 
@@ -23,12 +25,14 @@ class SettingsState extends Equatable {
     ThemeMode? themeMode,
     String? displayName,
     bool? highAccuracyMode,
+    double? calibrationTemp,
     String? sensorMode,
   }) {
     return SettingsState(
       themeMode: themeMode ?? this.themeMode,
       displayName: displayName ?? this.displayName,
       highAccuracyMode: highAccuracyMode ?? this.highAccuracyMode,
+      calibrationTemp: calibrationTemp ?? this.calibrationTemp,
       sensorMode: sensorMode ?? this.sensorMode,
     );
   }
@@ -38,6 +42,7 @@ class SettingsState extends Equatable {
     themeMode,
     displayName,
     highAccuracyMode,
+    calibrationTemp,
     sensorMode,
   ];
 }
@@ -50,6 +55,7 @@ class SettingsCubit extends Cubit<SettingsState> {
           themeMode: _decodeTheme(_prefs.themeMode),
           displayName: _prefs.displayName,
           highAccuracyMode: _prefs.highAccuracyMode,
+          calibrationTemp: _prefs.calibrationTemp,
           sensorMode: _prefs.sensorMode,
         ),
       );
@@ -82,6 +88,12 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> setHighAccuracyMode(bool value) async {
     await _prefs.setHighAccuracyMode(value);
     emit(state.copyWith(highAccuracyMode: value));
+  }
+
+  Future<void> setCalibrationTemp(double temp) async {
+    final clamped = temp.clamp(1.0, 5.0);
+    await _prefs.setCalibrationTemp(clamped);
+    emit(state.copyWith(calibrationTemp: clamped));
   }
 
   Future<void> setSensorMode(String mode) async {

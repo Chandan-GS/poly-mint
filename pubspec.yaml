@@ -51,6 +51,7 @@ flutter:
   assets:
     - assets/model/polymer7_v2_float32.tflite
     - assets/model/labels.txt
+    - assets/branding/icon_512.png
 
   fonts:
     - family: IBM Plex Sans

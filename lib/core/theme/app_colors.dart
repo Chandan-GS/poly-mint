@@ -1,60 +1,101 @@
 import 'package:flutter/material.dart';
 
-/// PolyMint palette — "Instrument / Technical" direction.
+/// PolyMint Dark Luxury palette (Oura / Whoop direction).
 ///
-/// Near-monochrome warm-neutral ink on paper, with ONE confident green accent
-/// used only for verified/interactive states. No gradients, no rainbow. Colour
-/// carries meaning (verified / review / rejected), never decoration.
-///
-/// Legacy member names are kept so screens compile while they're re-skinned.
+/// Solid matte obsidian surfaces, 1px hairlines, restrained sage-emerald
+/// accent, muted mineral resin colors. Zero gradients anywhere.
 abstract class AppColors {
-  // --- Light neutrals ---
-  static const Color paper = Color(0xFFF6F5F1); // warm off-white background
-  static const Color surface = Color(0xFFFFFFFF); // raised rows / sheets
-  static const Color hairline = Color(0xFFE4E2DA); // 1px dividers & borders
-  static const Color ink = Color(0xFF17191C); // primary text
-  static const Color muted = Color(0xFF64696F); // secondary text
-  static const Color faint = Color(0xFF9AA0A6); // tertiary / hints
+  // --- Dark-first matte obsidian neutrals ---
+  static const Color paperDark = Color(0xFF090A0C); // canvas
+  static const Color surfaceDark = Color(0xFF111317); // elevated card
+  static const Color recessDark = Color(0xFF0D0F13); // recessed well / track
+  static const Color navDark = Color(0xFF0B0D10); // anchored bottom bar
+  static const Color hairlineDark = Color(0x12FFFFFF); // ~7% white
+  static const Color hairlineStrongDark = Color(0x1FFFFFFF); // ~12% white
+  static const Color inkDark = Color(0xFFF3F4F6);
+  static const Color mutedDark = Color(0xFF9AA1AE);
+  static const Color faintDark = Color(0xFF5B626F);
 
-  // --- Dark neutrals ---
-  static const Color paperDark = Color(0xFF0E0F11);
-  static const Color surfaceDark = Color(0xFF17191C);
-  static const Color hairlineDark = Color(0xFF2A2D31);
-  static const Color inkDark = Color(0xFFECEBE6);
-  static const Color mutedDark = Color(0xFF9096A0);
+  // --- Optional Light Mode (warm alabaster) ---
+  static const Color paper = Color(0xFFF4F3EF);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color recess = Color(0xFFECEAE4);
+  static const Color navLight = Color(0xFFF9F8F5);
+  static const Color hairline = Color(0x140F172A); // ~8% ink
+  static const Color hairlineStrong = Color(0x240F172A); // ~14% ink
+  static const Color ink = Color(0xFF111317);
+  static const Color muted = Color(0xFF555C68);
+  static const Color faint = Color(0xFF89909C);
 
-  // --- The single accent ---
-  static const Color accent = Color(0xFF12885B); // deep signal green
-  static const Color accentDark = Color(0xFF2FCB8B); // brighter on dark
-  static const Color accentWash = Color(0xFFE7F1EC); // faint green fill
+  // --- Refined solid accents (no gradients) ---
+  static const Color sage = Color(0xFF52C48D); // dark-mode primary accent
+  static const Color sageLight = Color(0xFF1C6E4E); // light-mode primary accent
+  static const Color sageSoftDark = Color(0x1F52C48D);
+  static const Color sageSoftLight = Color(0x171C6E4E);
+  static const Color champagne = Color(0xFFD6C39A);
+  static const Color champagneLight = Color(0xFF9A7B3E);
+  static const Color silver = Color(0xFFB0B7C3);
+  static const Color bronze = Color(0xFFB88C68);
 
   // --- Semantic (muted, functional) ---
-  static const Color verified = Color(0xFF12885B);
-  static const Color review = Color(0xFFB4791F); // amber, not neon
-  static const Color rejected = Color(0xFFB23A2E); // terracotta red
+  static const Color verified = sage;
+  static const Color review = Color(0xFFD4A359);
+  static const Color rejected = Color(0xFFE06C65);
 
-  // Legacy aliases (kept for compatibility with un-migrated screens).
-  static const Color primary = accent;
-  static const Color primaryDark = Color(0xFF0C6042);
-  static const Color seed = accent;
+  // Legacy aliases kept so all modules and tests stay compatible.
+  static const Color primary = sageLight;
+  static const Color primaryDark = Color(0xFF14523A);
+  static const Color accent = sage;
+  static const Color accentDark = sage;
+  static const Color accentWash = sageSoftDark;
+  static const Color seed = sage;
   static const Color success = verified;
   static const Color warning = review;
   static const Color danger = rejected;
-  static const Color info = Color(0xFF3E6B8F);
+  static const Color info = Color(0xFF6B9BD2);
   static const Color slate = muted;
-  static const Color mist = paper;
+  static const Color mist = recess;
 
-  /// Per-resin colours for charts/badges — a refined, equal-weight categorical
-  /// palette (harmonised saturation) instead of clashing primaries.
+  /// Muted mineral/botanical resin tones (never neon).
   static const Map<String, Color> polymerAccents = {
-    '1-PET': Color(0xFF2E7D6B),
-    '2-HDPE': Color(0xFF3E6B8F),
-    '3-PVC': Color(0xFFB23A2E),
-    '4-LDPE': Color(0xFF7A6BA8),
-    '5-PP': Color(0xFFC0892E),
-    '6-PS': Color(0xFF2F8C8C),
-    '7-Other': Color(0xFF6B7078),
+    '1-PET': Color(0xFF6B9BD2),
+    '2-HDPE': Color(0xFF52C48D),
+    '3-PVC': Color(0xFFD4756E),
+    '4-LDPE': Color(0xFF9B87C4),
+    '5-PP': Color(0xFFD6B26B),
+    '6-PS': Color(0xFF5FB3B3),
+    '7-Other': Color(0xFF7A828E),
   };
 
-  static Color forPolymer(String code) => polymerAccents[code] ?? muted;
+  static Color forPolymer(String code) => polymerAccents[code] ?? mutedDark;
+
+  /// Theme-aware primary sage accent.
+  static Color sageOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? sage : sageLight;
+
+  /// Theme-aware soft sage wash fill.
+  static Color sageSoftOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? sageSoftDark
+      : sageSoftLight;
+
+  /// Theme-aware recessed surface.
+  static Color recessOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? recessDark : recess;
+
+  /// Theme-aware subtle progress track.
+  static Color trackOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0x14FFFFFF)
+      : const Color(0x140F172A);
+
+  /// Theme-aware bottom nav surface.
+  static Color navOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? navDark : navLight;
+
+  /// Theme-aware champagne rank #1 color.
+  static Color champagneOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? champagne
+      : champagneLight;
 }

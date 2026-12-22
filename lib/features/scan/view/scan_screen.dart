@@ -16,7 +16,7 @@ import '../../../main.dart';
 import '../../result/view/result_screen.dart';
 import '../cubit/scan_cubit.dart';
 
-const _accent = Color(0xFF2FCB8B);
+const _accent = Color(0xFF52C48D);
 
 class ScanScreen extends StatelessWidget {
   const ScanScreen({super.key});
@@ -64,6 +64,9 @@ class _ScanViewState extends State<_ScanView> with WidgetsBindingObserver {
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
       await controller.initialize();
+      try {
+        await controller.setFlashMode(FlashMode.off);
+      } catch (_) {}
       if (!mounted) return;
       setState(() => _controller = controller);
     } catch (_) {
@@ -99,7 +102,10 @@ class _ScanViewState extends State<_ScanView> with WidgetsBindingObserver {
       return;
     }
     if (!mounted) return;
-    scanCubit.capture(frames);
+    scanCubit.capture(
+      frames,
+      calibrationTemp: sl<PreferencesService>().calibrationTemp,
+    );
   }
 
   @override
@@ -205,13 +211,20 @@ class _ScanViewState extends State<_ScanView> with WidgetsBindingObserver {
   }
 
   Widget _tag(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.55),
+      color: const Color(0xB3090A0C),
       border: Border.all(color: Colors.white24),
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(999),
     ),
-    child: Text(text, style: AppType.monoSmall.copyWith(color: Colors.white70)),
+    child: Text(
+      text,
+      style: AppType.monoSmall.copyWith(
+        fontSize: 11.5,
+        letterSpacing: 1.1,
+        color: Colors.white,
+      ),
+    ),
   );
 }
 
@@ -253,11 +266,11 @@ class _CaptureDock extends StatelessWidget {
               const _ManualWeightHint()
             else
               Container(
-                padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+                padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.82),
-                  border: Border.all(color: Colors.white24),
-                  borderRadius: BorderRadius.circular(6),
+                  color: const Color(0xD90B0D10),
+                  border: Border.all(color: Colors.white12),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,33 +346,52 @@ class _CaptureDock extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 12),
-            // capture button — enabled only when armed
+            // concentric circular shutter — enabled only when armed
             GestureDetector(
               onTap: (armed && !busy) ? onCapture : null,
-              child: Container(
-                height: 52,
-                alignment: Alignment.center,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 72,
+                height: 72,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: armed ? _accent : Colors.white24,
-                  borderRadius: BorderRadius.circular(4),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: armed ? _accent : Colors.white30,
+                    width: 1.5,
+                  ),
                 ),
-                child: busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+                child: Center(
+                  child: busy
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: double.infinity,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: armed ? const Color(0xFFF3F4F6) : Colors.white24,
+                          ),
                         ),
-                      )
-                    : Text(
-                        armed ? 'CAPTURE  ▸' : 'WAITING FOR STABLE WEIGHT',
-                        style: AppType.monoSmall.copyWith(
-                          color: Colors.white,
-                          fontSize: 12,
-                          letterSpacing: 1,
-                        ),
-                      ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              busy
+                  ? 'ANALYSING'
+                  : (armed ? 'TAP TO CAPTURE' : 'WAITING FOR STABLE WEIGHT'),
+              style: AppType.monoSmall.copyWith(
+                fontSize: 11.5,
+                letterSpacing: 1.2,
+                color: armed ? _accent : Colors.white54,
               ),
             ),
             if (state.simulated) ...[
@@ -390,9 +422,9 @@ class _ManualWeightHint extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.82),
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xD90B0D10),
+        border: Border.all(color: Colors.white12),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -489,9 +521,13 @@ class _Viewfinder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SizedBox(
-        width: 250,
-        height: 250,
+      child: Container(
+        width: 248,
+        height: 248,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: Colors.white10),
+        ),
         child: CustomPaint(painter: _CornerPainter()),
       ),
     );
@@ -502,37 +538,44 @@ class _CornerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.white70
+      ..color = _accent
       ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    const l = 26.0;
-    // corners
+    const r = 28.0;
+    const l = 28.0;
+    final w = size.width;
+    final h = size.height;
+    // Top-left
     canvas.drawPath(
       Path()
-        ..moveTo(0, l)
-        ..lineTo(0, 0)
-        ..lineTo(l, 0),
+        ..moveTo(0, r)
+        ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r))
+        ..lineTo(l + r * 0.15, 0),
       p,
     );
+    // Top-right
     canvas.drawPath(
       Path()
-        ..moveTo(size.width - l, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width, l),
+        ..moveTo(w - (l + r * 0.15), 0)
+        ..lineTo(w - r, 0)
+        ..arcToPoint(Offset(w, r), radius: const Radius.circular(r)),
       p,
     );
+    // Bottom-left
     canvas.drawPath(
       Path()
-        ..moveTo(0, size.height - l)
-        ..lineTo(0, size.height)
-        ..lineTo(l, size.height),
+        ..moveTo(0, h - r)
+        ..arcToPoint(Offset(r, h), radius: const Radius.circular(r), clockwise: false)
+        ..lineTo(l + r * 0.15, h),
       p,
     );
+    // Bottom-right
     canvas.drawPath(
       Path()
-        ..moveTo(size.width - l, size.height)
-        ..lineTo(size.width, size.height)
-        ..lineTo(size.width, size.height - l),
+        ..moveTo(w - (l + r * 0.15), h)
+        ..lineTo(w - r, h)
+        ..arcToPoint(Offset(w, h - r), radius: const Radius.circular(r), clockwise: false),
       p,
     );
   }

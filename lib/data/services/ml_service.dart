@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
@@ -76,6 +77,7 @@ class MlService {
   Future<ClassificationResult> classify(
     List<Uint8List> frames, {
     int topK = 3,
+    double? temperature,
   }) async {
     if (!isReady) {
       throw StateError('MlService.load() must complete before classify().');
@@ -103,8 +105,20 @@ class MlService {
       _interpreter!.run(input, output);
 
       final scores = List<double>.from(output[0]).sublist(0, classes);
-      final probs = ConfidenceCalibration.apply(
-          _toProbabilities(scores), ConfidenceCalibration.polymer7V2Temperature);
+      final rawProbs = _toProbabilities(scores);
+      final temp = (temperature ?? ConfidenceCalibration.polymer7V2Temperature)
+          .clamp(1.0, 5.0);
+      final probs = ConfidenceCalibration.apply(rawProbs, temp);
+      final rawRanked = List.generate(classes, (i) => MapEntry(_labels[i], rawProbs[i]))
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final calRanked = List.generate(classes, (i) => MapEntry(_labels[i], probs[i]))
+        ..sort((a, b) => b.value.compareTo(a.value));
+      debugPrint(
+        '[ML] RAW: ${rawRanked.take(3).map((e) => '${e.key}=${(e.value * 100).toStringAsFixed(1)}%').join(', ')}',
+      );
+      debugPrint(
+        '[ML] CAL: ${calRanked.take(3).map((e) => '${e.key}=${(e.value * 100).toStringAsFixed(1)}%').join(', ')}',
+      );
       for (var i = 0; i < classes; i++) {
         accumulated[i] += probs[i];
       }
@@ -132,6 +146,7 @@ class MlService {
         .toList();
 
     sw.stop();
+    debugPrint('[ML] Done in ${sw.elapsedMilliseconds}ms ($usedFrames frame(s)) -> ${predictions.first.polymer.code} (${(predictions.first.confidence * 100).toStringAsFixed(1)}%)');
     return ClassificationResult(
       predictions: predictions,
       probabilities: {

@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/di/injector.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_type.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/preferences_service.dart';
 import '../../home/view/home_shell.dart';
 
-/// Google sign-in. When [allowSkip] is true (first-run gate) the user may
-/// continue without an account; when pushed from Config it's false.
+/// Matte Dark Luxury Google sign-in screen. Zero gradients.
 class SignInScreen extends StatefulWidget {
   final bool allowSkip;
   const SignInScreen({super.key, this.allowSkip = true});
@@ -34,7 +34,6 @@ class _SignInScreenState extends State<SignInScreen> {
         photo: user.photoURL,
       );
       if (!mounted) return;
-      // Gate-root: the auth stream swaps to Home automatically. Modal: pop back.
       if (Navigator.canPop(context)) Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
@@ -60,37 +59,85 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final sage = AppColors.sageOf(context);
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('◆ POLYMINT',
-                  style: AppType.label
-                      .copyWith(color: scheme.onSurface, letterSpacing: 2.5)),
-              const SizedBox(height: 64),
-              Text('Sign in',
-                  style: AppType.screenTitle
-                      .copyWith(fontSize: 30, color: scheme.onSurface)),
+              const Spacer(),
+              StaggerReveal(
+                delayMs: 0,
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: scheme.outline,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.change_history_rounded,
+                    size: 30,
+                    color: sage,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 32),
+              StaggerReveal(
+                delayMs: 80,
+                child: Text(
+                  'Proof of recovery,\nnot paperwork.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppType.sans,
+                    fontSize: 31,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -0.9,
+                    height: 1.16,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
-              Text(
-                'Your account keeps your batches, credits and ranking in one '
-                'place across devices.',
-                style: AppType.body.copyWith(
-                    color: scheme.onSurfaceVariant, fontSize: 15, height: 1.55),
+              StaggerReveal(
+                delayMs: 150,
+                child: Text(
+                  'Offline resin recognition paired with calibrated '
+                  'verification and transparent recycling credits.',
+                  textAlign: TextAlign.center,
+                  style: AppType.body.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.55,
+                  ),
+                ),
               ),
               const Spacer(),
-              _GoogleButton(busy: _busy, onPressed: _busy ? null : _google),
+              StaggerReveal(
+                delayMs: 220,
+                child: _GoogleButton(
+                  busy: _busy,
+                  onPressed: _busy ? null : _google,
+                ),
+              ),
               if (widget.allowSkip) ...[
-                const SizedBox(height: 12),
-                Center(
+                const SizedBox(height: 6),
+                StaggerReveal(
+                  delayMs: 270,
                   child: TextButton(
                     onPressed: _busy ? null : _skip,
-                    child: Text('Continue without an account',
-                        style: AppType.bodyStrong
-                            .copyWith(color: scheme.onSurfaceVariant)),
+                    child: Text(
+                      'Continue without an account',
+                      style: TextStyle(
+                        fontFamily: AppType.sans,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -109,36 +156,44 @@ class _GoogleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = isDark ? AppColors.paperDark : const Color(0xFFF8F8F6);
+
     return SizedBox(
+      width: double.infinity,
       height: 52,
-      child: OutlinedButton(
+      child: FilledButton(
         onPressed: onPressed,
         child: busy
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2))
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+              )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Simple mono "G" mark — no external asset needed.
-                  Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: scheme.outlineVariant),
-                      borderRadius: BorderRadius.circular(3),
+                  Text(
+                    'G',
+                    style: AppType.monoBody.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: isDark ? AppColors.paperDark : Colors.white,
                     ),
-                    child: Text('G',
-                        style: AppType.bodyStrong
-                            .copyWith(color: AppColors.accent, fontSize: 13)),
                   ),
-                  const SizedBox(width: 12),
-                  Text('Continue with Google',
-                      style: AppType.bodyStrong
-                          .copyWith(color: scheme.onSurface)),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      'Continue with Google',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppType.sans,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.paperDark : Colors.white,
+                      ),
+                    ),
+                  ),
                 ],
               ),
       ),

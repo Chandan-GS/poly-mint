@@ -196,79 +196,84 @@ class _ClassificationPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final uncertain = result.isUncertain || result.isAmbiguous;
-    final barColor = uncertain ? AppColors.review : AppColors.accent;
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'MATERIAL',
-                      style: AppType.label.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      result.polymer.shortName,
-                      style: AppType.screenTitle.copyWith(
-                        fontSize: 26,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    Text(
-                      result.polymer.fullName,
-                      style: AppType.caption.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+    final selected = context.select(
+      (MintingCubit c) => c.state.selectedPolymer,
+    );
+    final conf = result.confidenceFor(selected.code);
+    final review =
+        verificationOf(result, selected) == VerificationMethod.manualReview;
+    final ringColor = review ? AppColors.review : AppColors.sageOf(context);
+    final faint = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.faintDark
+        : AppColors.faint;
+
+    return StaggerReveal(
+      child: Panel(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            RecoveryRing(
+              progress: conf.clamp(0.0, 1.0),
+              size: 88,
+              strokeWidth: 5,
+              sweepDegrees: 360,
+              color: ringColor,
+              duration: const Duration(milliseconds: 650),
+              center: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'SURE',
-                    style: AppType.label.copyWith(
-                      color: scheme.onSurfaceVariant,
+                    Formatters.percent(conf),
+                    style: AppType.monoBody.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 6),
                   Text(
-                    Formatters.percent(result.confidence),
-                    style: AppType.metricM.copyWith(color: barColor),
+                    'CONF',
+                    style: AppType.monoSmall.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 1.0,
+                      color: faint,
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: result.confidence.clamp(0.0, 1.0),
-              minHeight: 4,
-              backgroundColor: scheme.surfaceContainerHighest,
-              color: barColor,
             ),
-          ),
-          if (uncertain) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Not fully sure — confirm the material below or rescan in better '
-              'light.',
-              style: AppType.caption.copyWith(color: AppColors.review),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusTag(
+                    label: review ? 'Needs review' : 'AI verified',
+                    color: ringColor,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${selected.resinNumber.toString().padLeft(2, '0')} · '
+                    '${selected.shortName}',
+                    style: TextStyle(
+                      fontFamily: AppType.sans,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.5,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    selected.fullName,
+                    style: AppType.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -340,12 +345,12 @@ class _CandidateChips extends StatelessWidget {
           ),
         InkWell(
           onTap: () => _showAll(context),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(999),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
               border: Border.all(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               'Other…',

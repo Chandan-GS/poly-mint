@@ -144,7 +144,10 @@ class ScanCubit extends Cubit<ScanState> {
   }
 
   /// Camera fired: bind the capture to the weight window, then classify.
-  Future<void> capture(List<Uint8List> frames) async {
+  Future<void> capture(
+    List<Uint8List> frames, {
+    double? calibrationTemp,
+  }) async {
     if (state.phase == ScanPhase.classifying) return;
 
     // 1) Physical-presence check first — reject photos/replays immediately.
@@ -170,7 +173,10 @@ class ScanCubit extends Cubit<ScanState> {
     // 2) Presence verified → run the classifier.
     emit(state.copyWith(phase: ScanPhase.classifying));
     try {
-      final result = await _ml.classify(frames);
+      final result = await _ml.classify(
+        frames,
+        temperature: calibrationTemp,
+      );
       // The photo on the record is a nice-to-have: never fail the scan for it.
       final thumb = await BatchThumbnail.fromFrame(
         frames.first,

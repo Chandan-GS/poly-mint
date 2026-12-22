@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import 'confidence_calibration.dart';
+
 /// Thin, typed wrapper over [SharedPreferences]. Owns everything that must
 /// survive an app restart: settings, the anonymous user id, the onboarding
 /// flag and the offline transaction queue.
@@ -17,6 +19,7 @@ class PreferencesService {
   static const _kPhotoUrl = 'photo_url';
   static const _kAuthSkipped = 'auth_skipped';
   static const _kHighAccuracy = 'high_accuracy_mode';
+  static const _kCalibrationTemp = 'calibration_temp';
   static const _kSensorMode = 'sensor_mode';
   static const _kQueue = 'offline_queue';
 
@@ -28,12 +31,20 @@ class PreferencesService {
   Future<void> setOnboarded() => _prefs.setBool(_kOnboarded, true);
 
   // --- Theme ('system' | 'light' | 'dark') ----------------------------------
-  String get themeMode => _prefs.getString(_kThemeMode) ?? 'system';
+  String get themeMode => _prefs.getString(_kThemeMode) ?? 'dark';
   Future<void> setThemeMode(String mode) => _prefs.setString(_kThemeMode, mode);
 
   // --- Model accuracy toggle (multi-frame averaging) ------------------------
   bool get highAccuracyMode => _prefs.getBool(_kHighAccuracy) ?? true;
   Future<void> setHighAccuracyMode(bool v) => _prefs.setBool(_kHighAccuracy, v);
+
+  // --- Confidence calibration temperature (1.0 = raw, 4.077 = strict) -------
+  double get calibrationTemp =>
+      (_prefs.getDouble(_kCalibrationTemp) ??
+              ConfidenceCalibration.polymer7V2Temperature)
+          .clamp(1.0, 5.0);
+  Future<void> setCalibrationTemp(double v) =>
+      _prefs.setDouble(_kCalibrationTemp, v.clamp(1.0, 5.0));
 
   // --- Weight source ('manual' | 'simulated' | 'ble') -----------------------
   /// Defaults to 'manual': the operator types the batch weight, so the app is
